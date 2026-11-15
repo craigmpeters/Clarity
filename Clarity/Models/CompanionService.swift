@@ -590,7 +590,7 @@ final class CompanionService {
 
     /// Call this from any actor that has a ClarityModelActor before triggering or chatting.
     func loadContext(from store: ClarityModelActor) async {
-        log.debug("loadContext: fetching tasks and habits")
+        log.verbose("loadContext: fetching tasks and habits")
         do {
             let now = Date()
             let ninetyDaysAgo = now.addingTimeInterval(-90 * 86400)
@@ -599,7 +599,7 @@ final class CompanionService {
             let incomplete = try await store.fetchTasks(filter: .all)
             let completed = try await store.fetchCompletedTasks(since: ninetyDaysAgo)
             let habits = try await store.fetchHabits()
-            log.debug(
+            log.verbose(
                 "loadContext: \(incomplete.count) incomplete, \(completed.count) completed tasks, \(habits.count) habits"
             )
 
@@ -749,7 +749,7 @@ final class CompanionService {
                 habits: habitSummaries,
                 loadedAt: now
             )
-            log.debug(
+            log.verbose(
                 "loadContext: context built — \(taskContext.dueTasks.count) due, \(taskContext.recentlyCompleted.count) recent, \(taskContext.habits.count) habits"
             )
 
@@ -757,7 +757,7 @@ final class CompanionService {
             #if canImport(FoundationModels)
                 if #available(iOS 26.0, *) {
                     _session = nil
-                    log.debug("loadContext: session invalidated for fresh instructions")
+                    log.verbose("loadContext: session invalidated for fresh instructions")
                 }
             #endif
         } catch {
@@ -794,8 +794,8 @@ final class CompanionService {
                 instructions += "\n\nRECENT MESSAGES:\n\(historyBlock)"
             }
             instructions += "\n\n" + styleGuidance
-            log.debug("currentSession: creating new session")
-            log.debug("currentSession: instructions —\n\(instructions)")
+            log.verbose("currentSession: creating new session")
+            log.verbose("currentSession: instructions —\n\(instructions)")
             let newSession = LanguageModelSession(instructions: instructions)
             session = newSession
             return newSession
@@ -824,7 +824,7 @@ final class CompanionService {
 
     func trigger(_ event: CompanionTrigger) {
         guard companionEnabled else {
-            log.debug("trigger: companion disabled, skipping \(String(describing: event))")
+            log.verbose("trigger: companion disabled, skipping \(String(describing: event))")
             return
         }
         checkModelAvailability()
@@ -842,7 +842,7 @@ final class CompanionService {
                 showFallback(for: event)
             }
         #else
-            log.debug("trigger: FoundationModels not importable, using fallback")
+            log.verbose("trigger: FoundationModels not importable, using fallback")
             showFallback(for: event)
         #endif
     }
@@ -878,7 +878,7 @@ final class CompanionService {
                 showChatFallback()
             }
         #else
-            log.debug("chat: FoundationModels not importable, using fallback")
+            log.verbose("chat: FoundationModels not importable, using fallback")
             showChatFallback()
         #endif
     }
@@ -1068,7 +1068,7 @@ final class CompanionService {
                 supportedEmotions: personality.supportedEmotions,
                 dueTasks: taskContext.dueTasks
             )
-            log.debug(
+            log.verbose(
                 "generate: text='\(message.text)' emotion=\(message.emotion.rawValue) suggestedTask=\(String(describing: message.suggestedTask?.name))"
             )
             guard appendCompanionMessage(message, trigger: trigger) else { return }
@@ -1088,7 +1088,7 @@ final class CompanionService {
             if CompanionOutputMapper.isDuplicate(
                 message, lastChatHistoryMessage: lastConversational, trigger: trigger
             ) {
-                log.debug("appendCompanionMessage: skipping duplicate companion message")
+                log.verbose("appendCompanionMessage: skipping duplicate companion message")
                 return false
             }
             let historyMessage = ChatMessage(

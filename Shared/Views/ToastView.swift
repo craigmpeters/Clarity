@@ -1,11 +1,12 @@
+import SwiftUI
+import XCGLogger
+
 //
 //  ToastView.swift
 //  Clarity
 //
 //  Created by OpenCode on 02/08/2026.
 //
-
-import SwiftUI
 
 /// A toast notification that appears briefly with an optional action button
 struct ToastView: View {
@@ -135,7 +136,7 @@ extension View {
             message: "Task completed",
             actionLabel: "Undo"
         ) {
-            print("Undo tapped")
+            LogManager.shared.log.verbose("Undo tapped")
         }
     }
 #endif

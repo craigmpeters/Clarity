@@ -56,10 +56,10 @@ struct ContentView: View {
                 PomodoroView(identified.dto)
             }
             .task {
-                LogManager.shared.log.debug("[WATCH] ContentView.task: starting connectivity")
+                LogManager.shared.log.verbose("[WATCH] ContentView.task: starting connectivity")
                 store.start()
                 await store.requestInitialSnapshot()
-                LogManager.shared.log.debug("[WATCH] ContentView.task: done")
+                LogManager.shared.log.verbose("[WATCH] ContentView.task: done")
             }
         }
     }
@@ -68,31 +68,31 @@ struct ContentView: View {
 #if INTERNAL
 
     struct WatchLogTransferView: View {
+        @State private var status = "Ready"
+        @State private var busy = false
         var body: some View {
             VStack {
-                Button(
-                    action: transferLogButton,
-                    label: {
-                        Text("Send Logs")
+                Text(status).font(.caption)
+                Button("Send Logs") {
+                    busy = true
+                    Task {
+                        await ConnectivityTransport.shared.exportLogs()
+                        busy = false
                     }
-                )
+                }.disabled(busy)
+                Button("Retry") {
+                    Task { await ConnectivityTransport.shared.restoreLogExport() }
+                }
             }
-        }
-
-        private func transferLogButton() {
-            LogManager.shared.log.debug("Sending Logs to Phone")
-            guard
-                let containerURL = FileManager.default.containerURL(
-                    forSecurityApplicationGroupIdentifier: "group.me.craigpeters.clarity"
-                )
-            else {
-                LogManager.shared.log.error("Cannot create Container URL")
-                return
+            .task {
+                while !Task.isCancelled {
+                    status = ConnectivityTransport.shared.logTransferStatus
+                    try? await Task.sleep(for: .milliseconds(250))
+                }
             }
-            let logData = WidgetFileCoordinator.shared.collectlogs()
-            WatchSnapshotStore.shared.sendLogs(logData)
         }
     }
+
 #endif
 
 private struct IdentifiedPomodoro: Identifiable {

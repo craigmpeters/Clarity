@@ -9,6 +9,10 @@ import SwiftUI
 
 @main
 struct WatchClarity_Watch_AppApp: App {
+    init() {
+        WatchSnapshotStore.shared.start()
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()

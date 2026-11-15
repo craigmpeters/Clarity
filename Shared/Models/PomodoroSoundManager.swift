@@ -1,3 +1,5 @@
+import XCGLogger
+
 #if !os(watchOS)
     import AudioToolbox
     @preconcurrency import AVFoundation
@@ -145,7 +147,8 @@
                 audioPlayer = try AVAudioPlayer(contentsOf: url)
                 audioPlayer?.play()
             } catch {
-                print("PomodoroSoundManager: Failed to play sound: \(error.localizedDescription)")
+                LogManager.shared.log.error(
+                    "PomodoroSoundManager: Failed to play sound: \(error.localizedDescription)")
             }
         }
 

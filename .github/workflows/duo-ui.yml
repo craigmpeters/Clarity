@@ -1,0 +1,64 @@
+name: iPhone Duo UI tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      test:
+        description: XCTest identifier (target, class, or method)
+        required: true
+        default: ClarityUITests/TaskListUITests/testSeededTasksAppear
+        type: string
+      posture:
+        description: Hinge posture
+        type: choice
+        options: [open, close, half]
+        default: open
+      orientation:
+        description: Active screen interface orientation
+        type: choice
+        options: [portrait, landscape, portrait-upside-down, landscape-flipped]
+        default: portrait
+      runtime:
+        description: Exact installed CoreSimulator runtime identifier
+        default: com.apple.CoreSimulator.SimRuntime.iOS-27-1
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  duo:
+    # Existing project runner label; provision with Apple Silicon, Xcode >=27.1,
+    # the requested Duo runtime, and Homebrew. No runtime downloads during CI.
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install duoctl
+        run: brew install skarol/tap/duoctl
+      - name: Run selected UI test in the requested pose
+        shell: bash
+        env:
+          DUO_TEST: ${{ inputs.test }}
+          DUO_POSTURE: ${{ inputs.posture }}
+          DUO_ORIENTATION: ${{ inputs.orientation }}
+          DUO_RUNTIME: ${{ inputs.runtime }}
+        run: |
+          set -o pipefail
+          mkdir -p build
+          python3 scripts/run-duo-ui-tests.py \
+            --runtime "$DUO_RUNTIME" --posture "$DUO_POSTURE" \
+            --orientation "$DUO_ORIENTATION" --only-testing "$DUO_TEST" \
+            --output build/duo-ui 2>&1 | tee build/duo-ui.log
+      - name: Upload test results and posture evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: duo-ui-results
+          path: |
+            build/duo-ui.log
+            build/duo-ui/*.json
+            build/duo-ui/*.txt
+            build/duo-ui/*.png
+            build/duo-ui/Tests.xcresult

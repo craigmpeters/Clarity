@@ -76,7 +76,7 @@ struct PomodoroView: View {
                             .font(.system(size: 38, weight: .bold, design: .monospaced))
                             .foregroundColor(.primary)
                         Button(action: {
-                            LogManager.shared.log.debug(
+                            LogManager.shared.log.verbose(
                                 "Attempting to Stop Pomodoro for \(pomodoro.toDoTask.name)"
                             )
                             WatchSnapshotStore.shared.stopPomodoro()
@@ -103,7 +103,7 @@ struct PomodoroView: View {
                 .padding(10)
         }
         .onReceive(NotificationCenter.default.publisher(for: .pomodoroCompleted)) { _ in
-            LogManager.shared.log.debug("⌚️ Pomodoro View Dismissing... ")
+            LogManager.shared.log.verbose("⌚️ Pomodoro View Dismissing... ")
             dismiss()
         }
         .onAppear {

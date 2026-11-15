@@ -1,16 +1,17 @@
-//
-//  ClarityApp.swift
-//  Clarity
-//
-//  Created by Craig Peters on 17/08/2025.
-//
-
 import AppIntents
 import BackgroundTasks
 import Combine
 import SwiftData
 import SwiftUI
 import UserNotifications
+import XCGLogger
+
+//
+//  ClarityApp.swift
+//  Clarity
+//
+//  Created by Craig Peters on 17/08/2025.
+//
 
 #if canImport(WatchConnectivity)
     import WatchConnectivity
@@ -67,7 +68,7 @@ struct ClarityApp: App {
     private static func makeContainer() -> ModelContainer {
         let isUITesting = ProcessInfo.processInfo.arguments.contains("--uitesting")
         let isRunningTests = TestEnvironment.isRunningTests
-        print(
+        LogManager.shared.log.verbose(
             "ClarityApp.makeContainer: isUITesting=\(isUITesting), isRunningTests=\(isRunningTests), args=\(ProcessInfo.processInfo.arguments)"
         )
 
@@ -321,7 +322,7 @@ class AppDelegate: NSObject, UIApplicationDelegate, @preconcurrency UNUserNotifi
                 DispatchQueue.main.async {
                     self?.appState?.showingPomodoro = true
                     self?.appState?.selectedTab = 2
-                    print("⏰ Pomodoro Started - iOS AppDelegate")
+                    LogManager.shared.log.verbose("⏰ Pomodoro Started - iOS AppDelegate")
                 }
             }
             .store(in: &cancellables)

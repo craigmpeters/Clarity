@@ -37,6 +37,6 @@ struct PomodoroSuggestion: View {
         suggestedTime = min(suggestion.suggestedInterval, 25 * 60)  // Business rule: pomodoros are capped at 25 minutes
         suggestedTime = suggestedTime - fiveminuteclamp  // Ensure divisible by 5 minutes
 
-        LogManager.shared.log.debug("Returned time interval: \(suggestedTime / 60) minutes")
+        LogManager.shared.log.verbose("Returned time interval: \(suggestedTime / 60) minutes")
     }
 }

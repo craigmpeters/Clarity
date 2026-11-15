@@ -288,7 +288,7 @@ struct StatsView: View {
             csv += "\"\(dto.name)\",\"\(completedDate)\",\"\(categoriesStr)\",\(pomodoroMinutes),\n"
         }
 
-        LogManager.shared.log.debug("CSV \(csv)")
+        LogManager.shared.log.verbose("CSV \(csv)")
 
         let dateFormatter = DateFormatter()
         dateFormatter.dateFormat = "yyyy-MM-dd"

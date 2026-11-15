@@ -35,6 +35,7 @@ final class WatchSnapshotStore {
     private init() {}
 
     func start() {
+        guard consumerTask == nil else { return }
         ConnectivityTransport.shared.start()
         consumerTask = Task { [weak self] in
             for await msg in ConnectivityTransport.shared.inbound {
@@ -46,7 +47,7 @@ final class WatchSnapshotStore {
     private func apply(_ msg: WireMessage) {
         switch msg {
         case .snapshot(let s), .complicationSnapshot(let s):
-            logger.debug(
+            logger.verbose(
                 "Received snapshot rev=\(s.revision) (last applied=\(lastAppliedRevision)) tasks=\(s.tasks.count) habits=\(s.habits.count) activePomodoro=\(s.activePomodoro != nil)"
             )
             guard s.revision > lastAppliedRevision else { return }
@@ -136,7 +137,7 @@ final class WatchSnapshotStore {
     }
 
     func sendLogs(_ data: Data) {
-        Task { try? await ConnectivityTransport.shared.send(.sendLogs(data)) }
+        Task { await ConnectivityTransport.shared.exportLogs() }
     }
 
     func occurrence(for habitUUID: UUID) -> HabitOccurrenceDTO? {
@@ -169,12 +170,9 @@ final class WatchSnapshotStore {
                 progress: progress,
                 activePomodoro: nil
             )
-            if let data = try? JSONEncoder().encode(snapshot),
-                let string = String(data: data, encoding: .utf8)
-            {
-                logger.debug(string)
-            } else {
-                logger.debug("Failed to encode fallback snapshot")
+            logger.verbose {
+                guard let data = try? JSONEncoder().encode(self.snapshot) else { return nil }
+                return String(data: data, encoding: .utf8)
             }
         }
     }

@@ -440,7 +440,7 @@ private struct RecentlyCompletedSection: View {
         Task {
             do {
                 let tasks = try await store.fetchRecentlyCompleted(minutes: 10)
-                LogManager.shared.log.debug("📋 Loaded \(tasks.count) recently completed tasks")
+                LogManager.shared.log.verbose("📋 Loaded \(tasks.count) recently completed tasks")
                 await MainActor.run {
                     recentlyCompleted = tasks
                 }

@@ -1,4 +1,5 @@
 import SwiftData
+import XCGLogger
 import os
 
 #if canImport(WidgetKit)
@@ -17,13 +18,14 @@ enum ClarityServices {
         #else
             let isWatchApp = false
         #endif
-        print("🚦 Process type:", isExtension ? "EXTENSION" : (isWatchApp ? "WATCH_APP" : "APP"))
+        LogManager.shared.log.verbose(
+            "Process type: \(isExtension ? "EXTENSION" : (isWatchApp ? "WATCH_APP" : "APP"))")
 
         if isExtension || isWatchApp {
             if let c = cachedExtensionContainer {
                 return c
             }
-            print("🏗️ Creating NON-CloudKit container (EXT/WATCH)")
+            LogManager.shared.log.verbose("🏗️ Creating NON-CloudKit container (EXT/WATCH)")
             let c = try Containers.liveExtension()
             cachedExtensionContainer = c
             return c
@@ -137,7 +139,7 @@ enum ClarityServices {
             try? WidgetFileCoordinator.shared.writeWeeklyProgress(progress)
             return progress
         } catch {
-            print(error.localizedDescription)
+            LogManager.shared.log.error(error.localizedDescription)
             return WeeklyProgress(
                 completed: 0, target: 0, error: error.localizedDescription, categories: []
             )
