@@ -2,6 +2,7 @@ import HealthKit
 import SwiftData
 import SwiftUI
 import UniformTypeIdentifiers
+import XCGLogger
 
 struct SettingsView: View {
     @State private var showingCategoryManagement = false
@@ -274,7 +275,7 @@ struct CategoryManagementView: View {
     }
 
     private func editCategory(_ category: Category) {
-        print("Editing \(category.name ?? "")")
+        LogManager.shared.log.verbose("Editing \(category.name ?? "")")
         categoryToEdit = category
     }
 
@@ -291,7 +292,7 @@ struct CategoryManagementView: View {
         do {
             try modelContext.save()
         } catch {
-            print("Failed to delete category: \(error)")
+            LogManager.shared.log.error("Failed to delete category: \(error)")
         }
     }
 }
@@ -445,7 +446,7 @@ struct CategoryManagementView: View {
              try? fm.removeItem(at: tempFolder)
              return zipURL
          } catch {
-             print("Failed to create logs zip: \(error)")
+             LogManager.shared.log.error("Failed to create logs zip: \(error)")
              try? fm.removeItem(at: tempFolder)
              try? fm.removeItem(at: zipURL)
              return nil

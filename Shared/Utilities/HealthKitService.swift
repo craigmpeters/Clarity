@@ -114,7 +114,7 @@ final class HealthKitService {
         label: HKStateOfMind.Label, valence: Double, date: Date = Date(), taskName: String? = nil
     ) async {
         guard isAvailable, isAuthorized else {
-            LogManager.shared.log.debug(
+            LogManager.shared.log.verbose(
                 "HealthKit not available or not authorized — skipping state-of-mind log"
             )
             return
@@ -134,7 +134,7 @@ final class HealthKitService {
             )
             do {
                 try await store.save(sample)
-                LogManager.shared.log.debug(
+                LogManager.shared.log.verbose(
                     "Saved HKStateOfMind sample: \(label) valence=\(valence) task=\(taskName ?? "none")"
                 )
             } catch {
@@ -149,7 +149,7 @@ final class HealthKitService {
     /// Used when the user manually logs progress on a HealthKit-linked habit.
     func saveHabitSample(identifier: String, value: Double, date: Date = Date()) async {
         guard isAvailable else {
-            LogManager.shared.log.debug("HealthKit not available — skipping habit sample save")
+            LogManager.shared.log.verbose("HealthKit not available — skipping habit sample save")
             return
         }
         #if canImport(HealthKit)
@@ -166,7 +166,7 @@ final class HealthKitService {
                         type: quantityType, quantity: quantity, start: date, end: date
                     )
                     try await store.save(sample)
-                    LogManager.shared.log.debug(
+                    LogManager.shared.log.verbose(
                         "Saved HKQuantitySample: \(identifier) value=\(value) unit=\(unit.unitString)"
                     )
                 } else if let categoryType = type as? HKCategoryType {
@@ -176,7 +176,7 @@ final class HealthKitService {
                         type: categoryType, value: 0, start: date, end: end
                     )
                     try await store.save(sample)
-                    LogManager.shared.log.debug(
+                    LogManager.shared.log.verbose(
                         "Saved HKCategorySample: \(identifier) duration=\(value)min"
                     )
                 }

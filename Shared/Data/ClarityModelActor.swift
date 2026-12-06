@@ -658,7 +658,7 @@ actor ClarityModelActor {
 
     func fetchRecentlyCompleted(minutes: Int = 10) throws -> [ToDoTaskDTO] {
         let cutoff = Date().addingTimeInterval(-TimeInterval(minutes * 60))
-        LogManager.shared.log.debug("📋 Fetching tasks completed after \(cutoff.ISO8601Format())")
+        LogManager.shared.log.verbose("📋 Fetching tasks completed after \(cutoff.ISO8601Format())")
 
         let descriptor = FetchDescriptor<ToDoTask>(
             predicate: #Predicate { $0.completed },
@@ -666,14 +666,14 @@ actor ClarityModelActor {
         )
 
         let allCompleted = try modelContext.fetch(descriptor)
-        LogManager.shared.log.debug("📋 Found \(allCompleted.count) total completed tasks")
+        LogManager.shared.log.verbose("📋 Found \(allCompleted.count) total completed tasks")
 
         // Filter in Swift to avoid complex predicate expressions
         let recentTasks = allCompleted.filter { task in
             guard let completedAt = task.completedAt else { return false }
             return completedAt > cutoff
         }
-        LogManager.shared.log.debug(
+        LogManager.shared.log.verbose(
             "📋 \(recentTasks.count) tasks completed in last \(minutes) minutes"
         )
         return recentTasks.map(ToDoTaskDTO.init(from:))
@@ -693,7 +693,7 @@ actor ClarityModelActor {
         let tasks = allTasks.filter {
             !$0.completed || ($0.completedAt ?? Date.distantPast) > cutoff
         }
-        LogManager.shared.log.debug(
+        LogManager.shared.log.verbose(
             "Found \(tasks.count) tasks of which \(tasks.filter(\.completed).count) are completed"
         )
         return tasks.map(ToDoTaskDTO.init(from:))
@@ -718,7 +718,7 @@ actor ClarityModelActor {
             sortBy: [SortDescriptor(\.due, order: .forward)]
         )
         let tasks = try modelContext.fetch(descriptor)
-        LogManager.shared.log.debug("Fetched \(tasks.count) completed tasks")
+        LogManager.shared.log.verbose("Fetched \(tasks.count) completed tasks")
         return tasks.map(ToDoTaskDTO.init(from:))
     }
 
@@ -735,7 +735,7 @@ actor ClarityModelActor {
         let tasks = try modelContext.fetch(descriptor).filter { task in
             (task.completedAt ?? .distantPast) >= startOfDay
         }
-        LogManager.shared.log.debug("Fetched \(tasks.count) completed tasks since \(startOfDay)")
+        LogManager.shared.log.verbose("Fetched \(tasks.count) completed tasks since \(startOfDay)")
         return tasks.map(ToDoTaskDTO.init(from:))
     }
 
@@ -772,7 +772,7 @@ actor ClarityModelActor {
         model.repeating = task.repeating
         model.pomodoro = task.pomodoro
         model.everySpecificDayDay = task.everySpecificDayDay
-        LogManager.shared.log.debug("Update Task Day Day \(task.everySpecificDayDay)")
+        LogManager.shared.log.verbose("Update Task Day Day \(task.everySpecificDayDay)")
 
         try modelContext.save()
         try Self.widgetCoordinator.writeTasks(fetchRecentTasks())
@@ -789,7 +789,7 @@ actor ClarityModelActor {
     private func insertTask(_ dto: ToDoTaskDTO) throws -> ToDoTask? {
         let allCategories = try modelContext.fetch(FetchDescriptor<Category>())
         let incomingCategoryNames = dto.categories.map { $0.name }
-        LogManager.shared.log.debug(
+        LogManager.shared.log.verbose(
             "insertTask incoming categories: names=\(incomingCategoryNames) count=\(dto.categories.count)"
         )
         let categories: [Category] = dto.categories.compactMap { dto in
@@ -798,8 +798,8 @@ actor ClarityModelActor {
             }
             return allCategories.first(where: { $0.name == dto.name })
         }
-        LogManager.shared.log.debug("insertTask mapped categories count=\(categories.count)")
-        LogManager.shared.log.debug("insertTask Day Day \(dto.everySpecificDayDay)")
+        LogManager.shared.log.verbose("insertTask mapped categories count=\(categories.count)")
+        LogManager.shared.log.verbose("insertTask Day Day \(dto.everySpecificDayDay)")
 
         let targetUUID: UUID? = dto.uuid
         let existingDescriptor = FetchDescriptor<ToDoTask>(
@@ -909,7 +909,7 @@ actor ClarityModelActor {
                 task.startedAt = startedAt
                 if task.repeating!, !completed {
                     if let nextDTO = createNextOccurrence(task.id) {
-                        LogManager.shared.log.debug(
+                        LogManager.shared.log.verbose(
                             "completeTask: creating next occurrence for uuid=\(task.uuid?.uuidString ?? "nil"), dtoCategoryCount=\(nextDTO.categories.count)"
                         )
                         if let newTask = try insertTask(nextDTO) {
@@ -943,7 +943,7 @@ actor ClarityModelActor {
                     userInfo: [Notification.Name.taskUUIDKey: id]
                 )
             }
-            LogManager.shared.log.debug("Posted taskCompleted notification for \(id.uuidString)")
+            LogManager.shared.log.verbose("Posted taskCompleted notification for \(id.uuidString)")
         }
     }
 
@@ -986,7 +986,8 @@ actor ClarityModelActor {
                     userInfo: [Notification.Name.taskUUIDKey: id]
                 )
             }
-            LogManager.shared.log.debug("Posted taskUncompleted notification for \(id.uuidString)")
+            LogManager.shared.log.verbose(
+                "Posted taskUncompleted notification for \(id.uuidString)")
         }
 
         LogManager.shared.log.info("Task uncompleted: \(id.uuidString)")
@@ -1060,7 +1061,7 @@ actor ClarityModelActor {
                     ) ?? task.due
             } else if interval == .specific {
                 // Stored value already matches Calendar weekday (1...7). Clamp to be safe; default to Sunday (1) if nil.
-                LogManager.shared.log.debug(
+                LogManager.shared.log.verbose(
                     "createNextOccurrence Day Day: \(task.everySpecificDayDay.map(String.init) ?? "None")"
                 )
                 var com = DateComponents()
@@ -1112,7 +1113,7 @@ actor ClarityModelActor {
             resolvedCategories = []
         }
         let categoryCount = resolvedCategories.count
-        LogManager.shared.log.debug(
+        LogManager.shared.log.verbose(
             "createNextOccurrence: base task uuid=\(task.uuid?.uuidString ?? "nil"), name=\(task.name ?? "nil"), categories=\(categoryCount), nextDue=\(nextDueDate)"
         )
 
@@ -1157,7 +1158,7 @@ actor ClarityModelActor {
     /// saturate SwiftData's performAndWait queue and trigger CoreData crashes.
     private func serializedDeduplicateTasksByUUID() throws {
         guard !isDedupInFlight else {
-            logger.debug("Dedup already in flight, skipping concurrent run")
+            logger.verbose("Dedup already in flight, skipping concurrent run")
             return
         }
         isDedupInFlight = true

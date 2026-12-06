@@ -1,13 +1,14 @@
+import Foundation
+import Observation
+import StoreKit
+import XCGLogger
+
 //
 //  ClarityStore.swift
 //  Clarity
 //
 //  Created by Craig Peters on 03/05/2026.
 //
-
-import Foundation
-import Observation
-import StoreKit
 
 @MainActor
 @Observable
@@ -39,7 +40,7 @@ final class Store {
 
         if transaction.revocationDate != nil {
             guard let productID = ProductID(rawValue: transaction.productID) else {
-                print("Unexpected product: \(transaction.productID).")
+                LogManager.shared.log.verbose("Unexpected product: \(transaction.productID).")
                 return
             }
 
@@ -55,7 +56,7 @@ final class Store {
             return
         } else {
             guard let productID = ProductID(rawValue: transaction.productID) else {
-                print("Unexpected product: \(transaction.productID).")
+                LogManager.shared.log.verbose("Unexpected product: \(transaction.productID).")
                 return
             }
 

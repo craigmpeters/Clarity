@@ -1,5 +1,6 @@
 import SwiftData
 import SwiftUI
+import XCGLogger
 
 struct CategorySelectionView: View {
     @Binding var selectedCategories: [CategoryDTO]
@@ -217,7 +218,7 @@ struct AddCategoryView: View {
 
             dismiss()
         } catch {
-            print("Failed to save category: \(error)")
+            LogManager.shared.log.error("Failed to save category: \(error)")
         }
     }
 }

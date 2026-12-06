@@ -57,11 +57,11 @@ struct TaskIndexView: View {
             swipeOptions = resolveSwipeOptions()
         }
         .onReceive(NotificationCenter.default.publisher(for: .focusSettingsChanged)) { _ in
-            LogManager.shared.log.debug("Refreshing View: focusSettingsChanged")
+            LogManager.shared.log.verbose("Refreshing View: focusSettingsChanged")
             viewModel.triggerRefresh()
         }
         .onReceive(NotificationCenter.default.publisher(for: .pomodoroCompleted)) { notification in
-            LogManager.shared.log.debug("Finishing task on phone from Pomodoro completion")
+            LogManager.shared.log.verbose("Finishing task on phone from Pomodoro completion")
             viewModel.completeTaskFromPomodoroNotification(userInfo: notification.userInfo)
         }
         .sheet(

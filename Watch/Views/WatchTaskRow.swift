@@ -38,7 +38,7 @@ struct WatchTaskRow: View {
                 .tint(.green)
             }
             .task {
-                LogManager.shared.log.debug(
+                LogManager.shared.log.verbose(
                     "\(task.name) is \(task.completed ? "completed" : "not completed")"
                 )
             }

@@ -148,7 +148,7 @@ struct TaskRowView: View {
     }
 
     func performAction(_ action: ActionOption) {
-        LogManager.shared.log.debug("Perform action: \(String(describing: action))")
+        LogManager.shared.log.verbose("Perform action: \(String(describing: action))")
         switch action {
         case .leadingPrimary: performActionOption(swipeOptions.primarySwipeLeading)
         case .leadingSecondary: performActionOption(swipeOptions.secondarySwipeLeading)

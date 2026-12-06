@@ -1,7 +1,8 @@
-// CategorySettingsView.swift with full edit capabilities
-
 import SwiftData
 import SwiftUI
+import XCGLogger
+
+// CategorySettingsView.swift with full edit capabilities
 
 struct CategorySettingsView: View {
     @Query private var categories: [Category]
@@ -346,7 +347,7 @@ struct EditCategoryView: View {
             try modelContext.save()
             dismiss()
         } catch {
-            print("Failed to save category changes: \(error)")
+            LogManager.shared.log.error("Failed to save category changes: \(error)")
         }
     }
 }

@@ -52,26 +52,26 @@ final class TaskIndexViewModel {
     }
 
     func editTask(_ task: ToDoTaskDTO) {
-        LogManager.shared.log.debug("Editing \(task.name)")
+        LogManager.shared.log.verbose("Editing \(task.name)")
         taskToEdit = task
         showingTaskForm = true
     }
 
     func deleteTask(_ task: ToDoTaskDTO) {
-        LogManager.shared.log.debug("Deleting: (\(task.name))")
+        LogManager.shared.log.verbose("Deleting: (\(task.name))")
         Task {
             try? await store?.deleteTask(task.id!)
         }
     }
 
     func completeTask(_ task: ToDoTaskDTO) {
-        LogManager.shared.log.debug(
+        LogManager.shared.log.verbose(
             "Attempting to complete task for ID: \(task.id.debugDescription) : \(task.name)"
         )
         guard let store else { return }
         let id = task.uuid
         Task {
-            LogManager.shared.log.debug("Completing task with ID: \(id) and name: \(task.name)")
+            LogManager.shared.log.verbose("Completing task with ID: \(id) and name: \(task.name)")
             try? await store.completeTask(id)
         }
     }
@@ -80,12 +80,12 @@ final class TaskIndexViewModel {
         for task: ToDoTaskDTO, selectedTask: inout ToDoTaskDTO?, container: ModelContainer
     ) {
         guard !PomodoroService.shared.isActive else {
-            LogManager.shared.log.debug(
+            LogManager.shared.log.verbose(
                 "Pomodoro already active, ignoring start request for \(task.name)"
             )
             return
         }
-        LogManager.shared.log.debug("Starting Pomodoro for \(task.name)")
+        LogManager.shared.log.verbose("Starting Pomodoro for \(task.name)")
         selectedTask = task
         PomodoroService.shared.startPomodoro(for: task, container: container, device: .iPhone)
     }
@@ -93,7 +93,7 @@ final class TaskIndexViewModel {
     func completeTaskFromPomodoroNotification(userInfo: [AnyHashable: Any]?) {
         guard let userInfo else { return }
         guard userInfo[Notification.Name.completionHandledExternallyKey] as? Bool != true else {
-            LogManager.shared.log.debug(
+            LogManager.shared.log.verbose(
                 "Skipping .pomodoroCompleted: already handled by Live Activity intent"
             )
             return
@@ -103,7 +103,7 @@ final class TaskIndexViewModel {
             LogManager.shared.log.warning("Pomodoro completed notification missing taskUUID")
             return
         }
-        LogManager.shared.log.debug("Completing task from Pomodoro notification with ID: \(id)")
+        LogManager.shared.log.verbose("Completing task from Pomodoro notification with ID: \(id)")
         Task { try? await store.completeTask(id) }
     }
 

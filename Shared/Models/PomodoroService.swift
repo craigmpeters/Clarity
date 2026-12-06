@@ -165,11 +165,11 @@ import XCGLogger
         // flag out of sync while the Live Activity / notification still exist.
         let wasActive = isActive
         let currentActivityCount = Activity<PomodoroAttributes>.activities.count
-        LogManager.shared.log.debug(
+        LogManager.shared.log.verbose(
             "endPomodoro: wasActive=\(wasActive) remainingTime=\(remainingTime) liveActivities=\(currentActivityCount)"
         )
         if !wasActive {
-            LogManager.shared.log.debug("Pomodoro already inactive; running cleanup only")
+            LogManager.shared.log.verbose("Pomodoro already inactive; running cleanup only")
         }
 
         // Capture session details before clearing state
@@ -219,18 +219,18 @@ import XCGLogger
             return
         }
         guard let data = appGroupDefaults()?.data(forKey: pomodoroPersistKey) else {
-            LogManager.shared.log.debug("restoreIfNeeded: no Pomodoro state to restore")
+            LogManager.shared.log.verbose("restoreIfNeeded: no Pomodoro state to restore")
             // No persisted timer, but there could still be orphaned system UI.
             reconcileSystemStateIfNeeded()
             return
         }
         do {
             let persisted = try JSONDecoder().decode(PersistedPomodoro.self, from: data)
-            LogManager.shared.log.debug(
+            LogManager.shared.log.verbose(
                 "Restoring Pomodoro with task: \(persisted.taskName ?? "Task Unknown")"
             )
             guard persisted.endTime > Date() else {
-                LogManager.shared.log.debug("Pomodoro already completed, not restoring")
+                LogManager.shared.log.verbose("Pomodoro already completed, not restoring")
                 let store = ClarityModelActor(modelContainer: container)
                 let lastCompleted = await store.fetchLastCompletedTask()
                 if let uuid = persisted.taskUUID {
@@ -238,9 +238,9 @@ import XCGLogger
                         lastCompleted?.uuid == uuid
                         && (lastCompleted?.completedAt ?? .distantPast) > persisted.startTime
                     if alreadyCompleted {
-                        LogManager.shared.log.debug("Task already completed")
+                        LogManager.shared.log.verbose("Task already completed")
                     } else {
-                        LogManager.shared.log.debug(
+                        LogManager.shared.log.verbose(
                             "Completing task after restoring UUID: \(uuid.uuidString)"
                         )
                         try await store.completeTask(uuid, startedAt: persisted.startTime)
@@ -249,7 +249,7 @@ import XCGLogger
                 clearPersistedState()
                 stopLiveActivity()
                 cancelNotification()
-                LogManager.shared.log.debug("restoreIfNeeded: expired pomodoro cleaned up")
+                LogManager.shared.log.verbose("restoreIfNeeded: expired pomodoro cleaned up")
                 return
             }
 
@@ -273,16 +273,16 @@ import XCGLogger
 
             // Attach to Activity
             let existingActivities = Activity<PomodoroAttributes>.activities
-            LogManager.shared.log.debug(
+            LogManager.shared.log.verbose(
                 "restoreIfNeeded: found \(existingActivities.count) existing Live Activities"
             )
             if let existing = existingActivities.first {
                 activity = existing
-                LogManager.shared.log.debug(
+                LogManager.shared.log.verbose(
                     "restoreIfNeeded: attached to existing Live Activity id=\(existing.id) state=\(existing.activityState)"
                 )
             } else {
-                LogManager.shared.log.debug(
+                LogManager.shared.log.verbose(
                     "restoreIfNeeded: no Live Activity found, creating new one"
                 )
                 startLiveActivity()
@@ -319,7 +319,7 @@ import XCGLogger
         // Clean up any pre-existing activities before requesting a new one.
         let existing = Activity<PomodoroAttributes>.activities
         if !existing.isEmpty {
-            LogManager.shared.log.debug(
+            LogManager.shared.log.verbose(
                 "startLiveActivity: \(existing.count) pre-existing Live Activities found, ending them first"
             )
             for old in existing {
@@ -344,7 +344,7 @@ import XCGLogger
                 content: activityContent,
                 pushType: nil
             )
-            LogManager.shared.log.debug(
+            LogManager.shared.log.verbose(
                 "startLiveActivity: started Live Activity id=\(activity?.id ?? "nil") for task: \(task.name)"
             )
         } catch {
@@ -356,19 +356,19 @@ import XCGLogger
 
     private func stopLiveActivity(naturally: Bool = false) {
         let all = Activity<PomodoroAttributes>.activities
-        LogManager.shared.log.debug(
+        LogManager.shared.log.verbose(
             "stopLiveActivity(naturally: \(naturally)): found \(all.count) Live Activities"
         )
 
         guard !all.isEmpty else {
-            LogManager.shared.log.debug("stopLiveActivity: no Live Activity to stop")
+            LogManager.shared.log.verbose("stopLiveActivity: no Live Activity to stop")
             activity = nil
             return
         }
 
         // Log each activity's state up front so we can diagnose stuck activities.
         for (index, activity) in all.enumerated() {
-            LogManager.shared.log.debug(
+            LogManager.shared.log.verbose(
                 "stopLiveActivity: activity[\(index)] id=\(activity.id) state=\(activity.activityState) staleDate=\(activity.content.staleDate?.description ?? "nil")"
             )
         }
@@ -377,7 +377,7 @@ import XCGLogger
             var endedAny = false
             for activity in all {
                 let stateDescription = "\(activity.activityState)"
-                LogManager.shared.log.debug(
+                LogManager.shared.log.verbose(
                     "stopLiveActivity: attempting to end activity id=\(activity.id) state=\(stateDescription) naturally=\(naturally)"
                 )
 
@@ -396,7 +396,7 @@ import XCGLogger
                         )
                     }
                     endedAny = true
-                    LogManager.shared.log.debug(
+                    LogManager.shared.log.verbose(
                         "stopLiveActivity: ended activity id=\(activity.id) (naturally: \(naturally))"
                     )
                 } catch {
@@ -447,7 +447,7 @@ import XCGLogger
             if let error = error {
                 LogManager.shared.log.error("Error scheduling notification: \(error)")
             } else {
-                LogManager.shared.log.debug(
+                LogManager.shared.log.verbose(
                     "Notification scheduled successfully for \(date.ISO8601Format())"
                 )
             }
@@ -455,7 +455,7 @@ import XCGLogger
     }
 
     func cancelNotification() {
-        LogManager.shared.log.debug("Cancelling Notification")
+        LogManager.shared.log.verbose("Cancelling Notification")
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [
             notificationIdentifier
         ])
@@ -464,7 +464,7 @@ import XCGLogger
     // MARK: Pomodoro Timer Function
 
     private func startTimer() {
-        LogManager.shared.log.debug("Starting Pomodoro Timer")
+        LogManager.shared.log.verbose("Starting Pomodoro Timer")
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             Task { @MainActor in
@@ -510,7 +510,7 @@ import XCGLogger
     @MainActor
     private func clearPersistedState() {
         appGroupDefaults()?.removeObject(forKey: pomodoroPersistKey)
-        LogManager.shared.log.debug("Cleared persisted pomodoro")
+        LogManager.shared.log.verbose("Cleared persisted pomodoro")
     }
 
     /// Loads any session history recorded by the widget extension and, if the service still
@@ -521,7 +521,7 @@ import XCGLogger
         guard appGroupDefaults()?.bool(forKey: externalStopFlagKey) == true else { return }
         appGroupDefaults()?.removeObject(forKey: externalStopFlagKey)
         let activityCount = Activity<PomodoroAttributes>.activities.count
-        LogManager.shared.log.debug(
+        LogManager.shared.log.verbose(
             "PomodoroService: external stop flag detected (isActive=\(isActive) liveActivities=\(activityCount))"
         )
 
@@ -550,7 +550,7 @@ import XCGLogger
             NotificationCenter.default.post(
                 name: .pomodoroCompleted, object: nil, userInfo: userInfo
             )
-            LogManager.shared.log.debug("PomodoroService: reset after external stop (was active)")
+            LogManager.shared.log.verbose("PomodoroService: reset after external stop (was active)")
         } else {
             loadSessionHistory()
             // The session was completed by the Live Activity intent while the app process
@@ -565,7 +565,7 @@ import XCGLogger
             NotificationCenter.default.post(
                 name: .pomodoroCompleted, object: nil, userInfo: userInfo
             )
-            LogManager.shared.log.debug(
+            LogManager.shared.log.verbose(
                 "PomodoroService: loaded history and posted completion after external stop"
             )
         }
@@ -635,12 +635,12 @@ import XCGLogger
         guard !isActive else { return }
         let hasPersistedState = appGroupDefaults()?.data(forKey: pomodoroPersistKey) != nil
         let activityCount = Activity<PomodoroAttributes>.activities.count
-        LogManager.shared.log.debug(
+        LogManager.shared.log.verbose(
             "reconcileSystemStateIfNeeded: isActive=false hasPersistedState=\(hasPersistedState) liveActivities=\(activityCount)"
         )
         if !hasPersistedState {
             if activityCount > 0 {
-                LogManager.shared.log.debug(
+                LogManager.shared.log.verbose(
                     "reconcileSystemStateIfNeeded: cleaning up orphaned Live Activities"
                 )
             }

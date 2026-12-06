@@ -1,3 +1,8 @@
+import SwiftData
+import SwiftUI
+import XCGLogger
+import os
+
 //  Intelligence.swift
 //  AI-powered task splitting using Foundation Models (iOS 18+)
 //
@@ -10,10 +15,6 @@
 //  - Add timeout/cancellation around LanguageModelSession.respond calls so a hung session cannot outlive the service.
 //  - Recreate the LanguageModelSession on any failure; do not reuse a potentially corrupted session.
 //  - File Feedback Assistant report with Apple; this is primarily a framework bug.
-
-import SwiftData
-import SwiftUI
-import os
 
 #if canImport(FoundationModels)
     import FoundationModels
@@ -84,7 +85,7 @@ class TaskSplitterService: ObservableObject {
 
 enum TaskSplitParser {
     static func parse(_ text: String, fallbackTaskName: String) -> [SplitTaskSuggestion] {
-        print("Apple Intelligence Response: \(text) ")
+        LogManager.shared.log.verbose("Apple Intelligence Response: \(text) ")
         let lines = text.components(separatedBy: .newlines)
         var suggestions: [SplitTaskSuggestion] = []
 

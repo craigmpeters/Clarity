@@ -47,16 +47,16 @@ final class LogManager: @unchecked Sendable {
 
     private nonisolated init() {
         // 1) Create the logger
-        let logger = XCGLogger.default
+        let logger = XCGLogger(identifier: "Clarity", includeDefaultDestinations: false)
 
         // 3) Console / unified logging destination (shows in Xcode/Console.app)
-        let systemDestination = AppleSystemLogDestination(
+        let systemDestination = UnifiedLogDestination(
             identifier: "me.craigpeters.clarity.systemLog"
         )
-        systemDestination.outputLevel = .error
+        systemDestination.outputLevel = .verbose
 
         #if INTERNAL
-            systemDestination.outputLevel = .debug
+            systemDestination.outputLevel = .verbose
         #endif
 
         #if DEBUG
@@ -125,5 +125,30 @@ final class LogManager: @unchecked Sendable {
     nonisolated static func fallbackDocumentsDirectory() -> URL {
         let fm = FileManager.default
         return fm.urls(for: .documentDirectory, in: .userDomainMask).first!
+    }
+}
+
+/// Preserves native severity so verbose diagnostics can be collected live without file persistence.
+nonisolated final class UnifiedLogDestination: BaseDestination {
+    nonisolated static func systemLevel(for level: XCGLogger.Level) -> OSLogType {
+        switch level {
+        case .verbose, .debug: return .debug
+        case .info: return .info
+        case .notice, .warning: return .default
+        case .error: return .error
+        case .severe, .alert, .emergency: return .fault
+        case .none: return .default
+        }
+    }
+
+    private let systemLog = OSLog(
+        subsystem: Bundle.main.bundleIdentifier ?? "Clarity", category: "Application")
+
+    override func isEnabledFor(level: XCGLogger.Level) -> Bool {
+        level != .none && systemLog.isEnabled(type: Self.systemLevel(for: level))
+    }
+
+    override func output(logDetails: LogDetails, message: String) {
+        os_log("%{public}@", log: systemLog, type: Self.systemLevel(for: logDetails.level), message)
     }
 }

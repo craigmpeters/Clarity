@@ -79,13 +79,13 @@ struct ContentView: View {
                 .interactiveDismissDisabled()
         }
         .onOpenURL { url in
-            LogManager.shared.log.debug("Got URL: \(url)")
+            LogManager.shared.log.verbose("Got URL: \(url)")
             if url.scheme == "clarityapp" {
-                LogManager.shared.log.debug("clarityapp")
+                LogManager.shared.log.verbose("clarityapp")
                 if url.host == "timer",
                     let taskId = url.pathComponents.last
                 {
-                    LogManager.shared.log.debug("timer")
+                    LogManager.shared.log.verbose("timer")
                     Task {
                         LogManager.shared.log.info("Recieved Start Pomodoro for \(taskId)")
                     }

@@ -43,7 +43,7 @@ struct TabRootContainer<Content: View>: View {
                     }
                 }
                 //                .onChange(of: geometry.size, initial: true) { _, size in
-                //                    logger.debug(
+                //                    logger.verbose(
                 //                        """
                 //                        Window: \(size.width) × \(size.height)
                 //                        Horizontal: \(String(describing: hSizeClass))

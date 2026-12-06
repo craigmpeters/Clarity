@@ -208,7 +208,7 @@ public final class WidgetFileCoordinator: @unchecked Sendable {
             readError = innerError
         }
         result = innerResult
-        LogManager.shared.log.debug(
+        LogManager.shared.log.verbose(
             "Found \(result.count) tasks of which \(result.filter(\.completed).count) are completed"
         )
 
@@ -230,7 +230,7 @@ public final class WidgetFileCoordinator: @unchecked Sendable {
 
         var writeError: NSError?
         let coordinator = NSFileCoordinator(filePresenter: presenter)
-        LogManager.shared.log.debug(
+        LogManager.shared.log.verbose(
             "Found \(tasks.count) tasks of which \(tasks.filter(\.completed).count) are completed"
         )
 
@@ -299,7 +299,7 @@ public final class WidgetFileCoordinator: @unchecked Sendable {
     public nonisolated func compressedData() throws -> Data {
         // Read tasks from file and compress the JSON payload (zlib/deflate)
         let tasks = try readTasks()
-        LogManager.shared.log.debug(
+        LogManager.shared.log.verbose(
             "Compress: Found \(tasks.count) of which \(tasks.filter(\.completed).count) are completed"
         )
         let json = try encoder.encode(tasks)
@@ -328,7 +328,7 @@ public final class WidgetFileCoordinator: @unchecked Sendable {
         try filter.write(data)
         try filter.finalize()
         let tasks = try decoder.decode(ToDoTaskList.self, from: output)
-        LogManager.shared.log.debug(
+        LogManager.shared.log.verbose(
             "Decompress: Found \(tasks.count) of which \(tasks.filter(\.completed).count) are completed"
         )
         return tasks
@@ -356,8 +356,9 @@ public final class WidgetFileCoordinator: @unchecked Sendable {
     }
 
     /// Collects logs into a list of data which is then compressed
-    public nonisolated func collectlogs() -> Data {
+    public nonisolated func collectlogs() throws -> Data {
         let urls = logFileURLs()
+        guard !urls.isEmpty else { throw CocoaError(.fileNoSuchFile) }
         let fm = FileManager.default
 
         // Sort URLs by modification date (oldest first)
@@ -383,7 +384,7 @@ public final class WidgetFileCoordinator: @unchecked Sendable {
                 combinedText.append(text)
                 combinedText.append(footer)
             } catch {
-                LogManager.shared.log.error("Cannot read log file: \(error.localizedDescription)")
+                throw error
             }
         }
 
@@ -393,7 +394,7 @@ public final class WidgetFileCoordinator: @unchecked Sendable {
             return try zipData(with: [payload])
         } catch {
             LogManager.shared.log.error("Compression failed: \(error.localizedDescription)")
-            return Data()
+            throw error
         }
     }
 

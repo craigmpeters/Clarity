@@ -32,6 +32,7 @@ final class PhoneConnectivityCoordinator: SnapshotBuilder {
     }
 
     func start() {
+        guard consumerTask == nil else { return }
         ConnectivityTransport.shared.configure(snapshotBuilder: self)
         ConnectivityTransport.shared.start()
         consumerTask = Task { [weak self] in
@@ -223,7 +224,9 @@ final class PhoneConnectivityCoordinator: SnapshotBuilder {
             let formatter = DateFormatter()
             formatter.dateFormat = "yyyy-MM-dd_HHmmss"
             let filename = "watch_logs_\(formatter.string(from: Date())).log"
-            try? WidgetFileCoordinator.shared.writeLogFile(fileName: filename, data: data)
+            do {
+                try WidgetFileCoordinator.shared.writeLogFile(fileName: filename, data: data)
+            } catch { LogManager.shared.log.error("Cannot save legacy watch logs: \(error)") }
         case .requestSnapshot:
             // No-op: reply handled in the transport via SnapshotBuilder.
             break
@@ -268,7 +271,7 @@ final class PhoneConnectivityCoordinator: SnapshotBuilder {
     }
 
     private func startPomodoroFromWatch(_ id: UUID) async {
-        LogManager.shared.log.debug("[PhoneConnectivity] startPomodoroFromWatch \(id)")
+        LogManager.shared.log.verbose("[PhoneConnectivity] startPomodoroFromWatch \(id)")
         let defaults = UserDefaults(suiteName: "group.me.craigpeters.clarity")
         defaults?.set(id.uuidString, forKey: "pendingStartTimerTaskId")
 
@@ -318,8 +321,7 @@ final class PhoneConnectivityCoordinator: SnapshotBuilder {
                 try await ConnectivityTransport.shared.pushState(snap)
                 self.lastBroadcastAt = Date()
             } catch {
-                // Expected when the watch is unreachable (applicationContext
-                // can only be set while the counterpart is reachable). Retry
+                // A failed context update can be retried after activation. Retry
                 // with backoff so the watch converges when it comes back.
                 LogManager.shared.log.debug(
                     "[PhoneConnectivity] pushState failed: \(error.localizedDescription); will retry"
